@@ -11,6 +11,7 @@ from .delete_file import tool as delete_file_tool
 from .delete_directory import tool as delete_directory_tool
 from .send_email import tool as send_email_tool
 from .calculator import tool as calculator_tool
+from .search_web import tool as search_web_tool
 
 # Aggregate all tool definitions
 tools = [
@@ -25,7 +26,8 @@ tools = [
     delete_file_tool,
     delete_directory_tool,
     send_email_tool,
-    calculator_tool
+    calculator_tool,
+    search_web_tool
 ]
 
 # Aggregate all function implementations
@@ -41,7 +43,8 @@ available_functions = {
     "delete_file": delete_file_tool["function"]["implementation"],
     "delete_directory": delete_directory_tool["function"]["implementation"],
     "send_email": send_email_tool["function"]["implementation"],
-    "calculator": calculator_tool["function"]["implementation"]
+    "calculator": calculator_tool["function"]["implementation"],
+    "search_web": search_web_tool["function"]["implementation"]
 }
 
 def get_api_tools():

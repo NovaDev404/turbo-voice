@@ -48,7 +48,7 @@ tool = {
     "type": "function",
     "function": {
         "name": "calculator",
-        "description": "Evaluate mathematical expressions following BEDMAS/BODMAS order of operations (Brackets, Exponents, Division/Multiplication, Addition/Subtraction). Supports ^ for exponents.",
+        "description": "Evaluate mathematical expressions following BEDMAS/BODMAS order of operations (Brackets, Exponents, Division/Multiplication, Addition/Subtraction). Supports ^ for exponents. Respond to the user TTS optimised (e.g. three over four instead of 3/4)",
         "parameters": {
             "type": "object",
             "properties": {

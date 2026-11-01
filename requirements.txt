@@ -6,3 +6,6 @@ flask-socketio
 openwakeword
 faster-whisper
 piper-tts
+requests
+beautifulsoup4
+ddgs
