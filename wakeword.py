@@ -3,6 +3,7 @@ import os
 from openwakeword.model import Model
 
 import audio_queue
+from openwakeword_assets import ensure_openwakeword_assets
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -43,9 +44,13 @@ class WakeWord:
                 + ", ".join(missing)
             )
 
-        # Load all custom ONNX models into one OpenWakeWord instance.
+        # Use the OpenWakeWord 0.6 ONNX backend explicitly.
+        assets = ensure_openwakeword_assets()
         self.model = Model(
-            wakeword_model_paths=model_paths
+            wakeword_models=model_paths,
+            inference_framework="onnx",
+            melspec_model_path=str(assets["melspectrogram"]),
+            embedding_model_path=str(assets["embedding"])
         )
 
         # OpenWakeWord uses each model file's basename as its model key.
