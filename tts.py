@@ -12,11 +12,7 @@ OUTPUT_DIR = Path(tempfile.gettempdir()) / "turbo_voice_tts"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 SAMPLE_RATE = 24000
-VOICE_BLEND_NAME = "turbo_voice_michael_fenrir_70_30"
-VOICE_BLEND = (
-    ("am_michael", 0.70),
-    ("am_fenrir", 0.30),
-)
+VOICE_NAME = "af_bella"
 
 pipeline = None
 loading_thread = None
@@ -27,7 +23,7 @@ _synthesis_lock = threading.Lock()
 
 
 def _load_model():
-    """Load Kokoro-82M and prepare the weighted voice blend."""
+    """Load Kokoro-82M and prepare Turbo's single voice."""
     global pipeline, loading_error
 
     try:
@@ -37,36 +33,12 @@ def _load_model():
             repo_id="hexgrad/Kokoro-82M",
         )
 
-        weighted_packs = []
-        reference_shape = None
+        print(f"Loading Kokoro voice: {VOICE_NAME}")
+        voice_pack = loaded_pipeline.load_single_voice(VOICE_NAME)
+        loaded_pipeline.voices[VOICE_NAME] = voice_pack
 
-        for voice_name, weight in VOICE_BLEND:
-            print(f"Loading Kokoro voice: {voice_name} ({weight:.0%})")
-            voice_pack = loaded_pipeline.load_single_voice(voice_name)
-
-            if reference_shape is None:
-                reference_shape = voice_pack.shape
-            elif voice_pack.shape != reference_shape:
-                raise RuntimeError(
-                    f"Kokoro voice pack shape mismatch for {voice_name}: "
-                    f"expected {reference_shape}, got {voice_pack.shape}"
-                )
-
-            weighted_packs.append((voice_pack, weight))
-
-        # Build a real weighted average of the voice embeddings.
-        blended_voice = sum(
-            voice_pack * weight
-            for voice_pack, weight in weighted_packs
-        ).contiguous()
-
-        # KPipeline accepts a cached voice-pack tensor under a voice name.
-        loaded_pipeline.voices[VOICE_BLEND_NAME] = blended_voice
         pipeline = loaded_pipeline
-        print(
-            "Kokoro-82M loaded. Voice blend ready: "
-            "70% am_michael / 30% am_fenrir."
-        )
+        print(f"Kokoro-82M loaded. Voice ready: {VOICE_NAME} (100%).")
 
     except Exception as error:
         loading_error = error
@@ -104,7 +76,7 @@ def stop():
 
 
 def speak(text):
-    """Generate a 24 kHz WAV file using the weighted Kokoro voice."""
+    """Generate a 24 kHz WAV file using Turbo's Kokoro voice."""
     text = str(text or "").strip()
     if not text:
         return None
@@ -131,7 +103,7 @@ def speak(text):
 
         for result in pipeline(
             text,
-            voice=VOICE_BLEND_NAME,
+            voice=VOICE_NAME,
             speed=1.0,
         ):
             if result.audio is None:
