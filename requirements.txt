@@ -2,7 +2,7 @@ cerebras-cloud-sdk
 groq
 python-dotenv
 flask
-flask-socketio
+flask-socketio>=5.6.1
 openwakeword
 onnxruntime
 faster-whisper
