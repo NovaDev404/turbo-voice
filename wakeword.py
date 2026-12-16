@@ -45,8 +45,7 @@ class WakeWord:
 
         # Load all custom ONNX models into one OpenWakeWord instance.
         self.model = Model(
-            wakeword_models=model_paths,
-            inference_framework="onnx"
+            wakeword_model_paths=model_paths
         )
 
         # OpenWakeWord uses each model file's basename as its model key.
