@@ -6,6 +6,7 @@ from faster_whisper import WhisperModel
 from openwakeword.vad import VAD
 
 import audio_queue
+from openwakeword_assets import ensure_openwakeword_assets
 
 
 # ============================================================
@@ -24,7 +25,9 @@ model = WhisperModel(
 # Silero VAD
 # ============================================================
 
+OPENWAKEWORD_ASSETS = ensure_openwakeword_assets()
 vad = VAD(
+    model_path=str(OPENWAKEWORD_ASSETS["silero_vad"]),
     n_threads=1
 )
 
