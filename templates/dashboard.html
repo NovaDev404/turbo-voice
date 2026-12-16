@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>J.A.R.V.I.S. Dashboard</title>
+  <title>Turbo Voice</title>
   <style>
     * {
       margin: 0;
@@ -363,7 +363,7 @@
 </head>
 <body>
   <div class="sidebar">
-    <div class="sidebar-title">J.A.R.V.I.S.</div>
+    <div class="sidebar-title">Turbo Voice</div>
     <button class="tab-button active" data-tab="talk">Talk</button>
     <button class="tab-button" data-tab="chat">Chat</button>
     <button class="tab-button" data-tab="memory">Memory Management</button>
@@ -419,7 +419,7 @@
   <div class="modal-overlay" id="confirmationModal">
     <div class="modal">
       <h3>Confirmation Required</h3>
-      <p id="confirmationText">J.A.R.V.I.S. requests confirmation for an action.</p>
+      <p id="confirmationText">Turbo Voice requests confirmation for an action.</p>
       <div class="modal-actions">
         <button class="modal-btn cancel" id="confirmCancel">Cancel</button>
         <button class="modal-btn confirm" id="confirmApprove">Confirm</button>
@@ -469,7 +469,7 @@
 
       socket.on('text_connected', (data) => {
         conversationId = data.conversation_id;
-        addSystemMessage('Connected to J.A.R.V.I.S.');
+        addSystemMessage('Connected to Turbo Voice.');
       });
 
       socket.on('text_response', (data) => {
