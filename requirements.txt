@@ -4,6 +4,7 @@ python-dotenv
 flask
 flask-socketio
 openwakeword
+onnxruntime
 faster-whisper
 piper-tts
 requests
