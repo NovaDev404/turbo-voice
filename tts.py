@@ -12,10 +12,10 @@ OUTPUT_DIR = Path(tempfile.gettempdir()) / "turbo_voice_tts"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 SAMPLE_RATE = 24000
-VOICE_BLEND_NAME = "turbo_voice_heart_bella_70_30"
+VOICE_BLEND_NAME = "turbo_voice_michael_fenrir_70_30"
 VOICE_BLEND = (
-    ("af_heart", 0.70),
-    ("af_bella", 0.30),
+    ("am_michael", 0.70),
+    ("am_fenrir", 0.30),
 )
 
 pipeline = None
@@ -65,7 +65,7 @@ def _load_model():
         pipeline = loaded_pipeline
         print(
             "Kokoro-82M loaded. Voice blend ready: "
-            "70% af_heart / 30% af_bella."
+            "70% am_michael / 30% am_fenrir."
         )
 
     except Exception as error:
