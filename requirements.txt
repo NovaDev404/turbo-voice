@@ -3,6 +3,7 @@ groq
 python-dotenv
 flask
 flask-socketio>=5.6.1
+# Install separately with --no-deps: openwakeword==0.6.0 (ONNX backend)
 onnxruntime
 faster-whisper
 requests
