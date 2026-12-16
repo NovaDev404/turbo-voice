@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jarvis Voice Assistant</title>
+    <title>Turbo Voice</title>
     <style>
       body {
         background-color: #000;
@@ -12,17 +12,6 @@
         min-height: 100vh;
         font-family: Arial, sans-serif;
         overflow: hidden;
-      }
-
-      #loadingVideo {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        z-index: 1000;
-        display: none;
       }
 
       #beginBtn {
@@ -382,10 +371,6 @@
     </style>
   </head>
   <body>
-    <video id="loadingVideo" playsinline>
-      <source src="/static/jarvis_loading.mp4" type="video/mp4">
-    </video>
-
     <div id="orbContainer">
       <div class="siri-orb-container">
         <div class="siri-orb"></div>
@@ -402,7 +387,6 @@
       let source = null;
       let workletNode = null;
       let muteGain = null;
-      let videoPlayed = false;
       /*
        * ------------------------------------------------
        * TTS playback state
@@ -690,29 +674,13 @@
           }
         }
       }
-      async function beginSequence() {
+      function beginSequence() {
         const beginBtn = document.getElementById("beginBtn");
-        const loadingVideo = document.getElementById("loadingVideo");
         const orbContainer = document.getElementById("orbContainer");
-        const status = document.getElementById("status");
 
         beginBtn.style.display = "none";
-
-        if (!videoPlayed) {
-          loadingVideo.style.display = "block";
-          loadingVideo.currentTime = 0;
-          await loadingVideo.play();
-          videoPlayed = true;
-
-          loadingVideo.onended = () => {
-            loadingVideo.style.display = "none";
-            orbContainer.style.display = "block";
-            startRecording();
-          };
-        } else {
-          orbContainer.style.display = "block";
-          startRecording();
-        }
+        orbContainer.style.display = "block";
+        startRecording();
       }
 
       async function startRecording() {
