@@ -11,7 +11,7 @@ On average, J.A.R.V.I.S. responds in about 2-4 seconds on CPU after the user fin
 1. **Wake Word Detection** - Streams microphone audio over websocket to the server and continuously listens for either "Turbo" or "Hey Turbo" using two custom OpenWakeWord ONNX models
 2. **Speech-to-Text** - Transcribes your voice input using Faster Whisper with Whisper Distil, and Silero VAD
 3. **AI Processing** - Generates near-instant responses using Cerebras and a J.A.R.V.I.S. optimised system prompt
-4. **Text-to-Speech** - Generates speech with Kokoro-82M using the single voice `af_bella` (100%)
+4. **Text-to-Speech** - Generates speech with Kokoro-82M using a weighted 70% `af_heart` / 30% `af_bella` voice blend
 
 ## Technologies
 
@@ -20,7 +20,7 @@ On average, J.A.R.V.I.S. responds in about 2-4 seconds on CPU after the user fin
 - **Faster Whisper** - Speech recognition using `distil-small.en`
 - **Silero VAD** - Voice activity detection
 - **Cerebras** - AI inference using `qwen3.8-27b`
-- **Kokoro-82M** - Neural text-to-speech using the single `af_bella` voice
+- **Kokoro-82M** - Neural text-to-speech with a weighted `af_heart` / `af_bella` voice blend
 
 ## Installation
 
