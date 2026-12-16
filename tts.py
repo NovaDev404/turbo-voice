@@ -1,92 +1,156 @@
 from pathlib import Path
 import tempfile
 import uuid
-import subprocess
 import threading
 
+import numpy as np
+import soundfile as sf
+from kokoro import KPipeline
 
-BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "tts" / "jarvis-medium.onnx"
-OUTPUT_DIR = Path(tempfile.gettempdir()) / "jarvis_tts"
+
+OUTPUT_DIR = Path(tempfile.gettempdir()) / "turbo_voice_tts"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-piper_process = None
-current_output_path = None
+SAMPLE_RATE = 24000
+VOICE_BLEND_NAME = "turbo_voice_onyx_heart_bella_70_20_10"
+VOICE_BLEND = (
+    ("am_onyx", 0.70),
+    ("af_heart", 0.20),
+    ("af_bella", 0.10),
+)
+
+pipeline = None
 loading_thread = None
 loading_error = None
 
+_state_lock = threading.Lock()
+_synthesis_lock = threading.Lock()
+
+
+def _load_model():
+    """Load Kokoro-82M and prepare the weighted voice blend."""
+    global pipeline, loading_error
+
+    try:
+        print("Loading Kokoro-82M TTS model...")
+        loaded_pipeline = KPipeline(
+            lang_code="a",
+            repo_id="hexgrad/Kokoro-82M",
+        )
+
+        weighted_packs = []
+        reference_shape = None
+
+        for voice_name, weight in VOICE_BLEND:
+            print(f"Loading Kokoro voice: {voice_name} ({weight:.0%})")
+            voice_pack = loaded_pipeline.load_single_voice(voice_name)
+
+            if reference_shape is None:
+                reference_shape = voice_pack.shape
+            elif voice_pack.shape != reference_shape:
+                raise RuntimeError(
+                    f"Kokoro voice pack shape mismatch for {voice_name}: "
+                    f"expected {reference_shape}, got {voice_pack.shape}"
+                )
+
+            weighted_packs.append((voice_pack, weight))
+
+        # Build a real weighted average of the voice embeddings.
+        blended_voice = sum(
+            voice_pack * weight
+            for voice_pack, weight in weighted_packs
+        ).contiguous()
+
+        # KPipeline accepts a cached voice-pack tensor under a voice name.
+        loaded_pipeline.voices[VOICE_BLEND_NAME] = blended_voice
+        pipeline = loaded_pipeline
+        print(
+            "Kokoro-82M loaded. Voice blend ready: "
+            "70% am_onyx / 20% af_heart / 10% af_bella."
+        )
+
+    except Exception as error:
+        loading_error = error
+        print(f"Kokoro TTS model loading failed: {error}")
+
 
 def start():
-    """Start the piper subprocess so the model is loaded and ready for input (fire and forget)."""
-    global piper_process, current_output_path, loading_thread, loading_error
-    if piper_process is None and loading_thread is None:
+    """Warm up Kokoro in the background before the next response."""
+    global loading_thread, loading_error
+
+    with _state_lock:
+        if pipeline is not None:
+            return
+
+        if loading_thread is not None and loading_thread.is_alive():
+            return
+
         loading_error = None
-        def load_model():
-            global piper_process, current_output_path, loading_error
-            try:
-                current_output_path = OUTPUT_DIR / f"jarvis_{uuid.uuid4().hex}.wav"
-                print("Loading TTS model...")
-                piper_process = subprocess.Popen(
-                    [
-                        "piper",
-                        "--model", str(MODEL_PATH),
-                        "--output_file", str(current_output_path),
-                    ],
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                )
-                print("TTS model loaded.")
-            except Exception as e:
-                loading_error = e
-                print(f"TTS model loading failed: {e}")
-        
-        loading_thread = threading.Thread(target=load_model, daemon=True)
+        loading_thread = threading.Thread(
+            target=_load_model,
+            name="kokoro-tts-loader",
+            daemon=True,
+        )
         loading_thread.start()
 
 
 def stop():
-    """Stop the piper subprocess."""
-    global piper_process, current_output_path, loading_thread, loading_error
-    if piper_process is not None:
-        piper_process.terminate()
-        piper_process = None
-        current_output_path = None
-    loading_thread = None
-    loading_error = None
+    """
+    Kokoro does not use a separate subprocess.
+
+    Keep the model in memory between conversations so the next response
+    does not have to download or initialise it again.
+    """
+    return None
 
 
 def speak(text):
-    """Send text to the running piper process and wait for it to generate audio."""
-    global piper_process, current_output_path, loading_thread, loading_error
-
+    """Generate a 24 kHz WAV file using the weighted Kokoro voice."""
     text = str(text or "").strip()
     if not text:
         return None
 
-    # Wait for the initial load to complete if still loading
-    if loading_thread is not None:
-        loading_thread.join()
-        loading_thread = None
+    start()
+
+    with _state_lock:
+        thread = loading_thread
+
+    if thread is not None:
+        thread.join()
 
     if loading_error is not None:
-        raise RuntimeError(f"TTS model loading failed: {loading_error}")
+        raise RuntimeError(f"Kokoro TTS model loading failed: {loading_error}") from loading_error
 
-    if piper_process is None:
-        raise RuntimeError("TTS model not loaded. Call start() first.")
+    if pipeline is None:
+        raise RuntimeError("Kokoro TTS model is not available.")
 
-    # Send text to the running piper process
-    piper_process.stdin.write(text + "\n")
-    piper_process.stdin.flush()
+    output_path = OUTPUT_DIR / f"turbo_voice_{uuid.uuid4().hex}.wav"
 
-    # Close stdin to send EOF signal - piper will process and exit
-    piper_process.stdin.close()
+    # Protect the shared pipeline from overlapping synthesis calls.
+    with _synthesis_lock:
+        audio_chunks = []
 
-    # Wait for piper to finish
-    piper_process.wait()
+        for result in pipeline(
+            text,
+            voice=VOICE_BLEND_NAME,
+            speed=1.0,
+        ):
+            if result.audio is None:
+                continue
 
-    # Clear the process reference (caller must call start() again for next utterance)
-    piper_process = None
+            audio_chunks.append(
+                result.audio.detach().cpu().numpy().reshape(-1)
+            )
 
-    return current_output_path
+        if not audio_chunks:
+            raise RuntimeError("Kokoro did not produce any audio for the supplied text.")
+
+        audio = np.concatenate(audio_chunks)
+        sf.write(
+            str(output_path),
+            audio,
+            SAMPLE_RATE,
+            subtype="PCM_16",
+        )
+
+    return output_path
