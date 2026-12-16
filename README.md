@@ -21,3 +21,19 @@ On average, J.A.R.V.I.S. responds in about 2-4 seconds on CPU after the user fin
 - **Silero VAD** - Voice activity detection
 - **Cerebras** - AI inference using `qwen3.8-27b`
 - **Kokoro-82M** - Neural text-to-speech with a weighted `am_onyx` / `af_heart` / `af_bella` voice blend
+
+## Installation
+
+Install the project's regular dependencies:
+
+```bash
+uv pip install --python .venv/bin/python -r requirements.txt
+```
+
+Install OpenWakeWord 0.6.0 separately without its TFLite dependency:
+
+```bash
+uv pip install --python .venv/bin/python --no-deps --upgrade "openwakeword==0.6.0"
+```
+
+Turbo Voice uses OpenWakeWord's ONNX inference backend. This avoids `tflite-runtime`, which does not publish a CPython 3.12 Linux wheel. The ONNX feature-extraction and Silero VAD models are downloaded automatically on first startup into `models/openwakeword/`.
