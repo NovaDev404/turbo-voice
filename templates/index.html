@@ -752,7 +752,6 @@
             setTimeout(() => {
               if (socket && socket.connected) {
                 socket.emit("tts_finished");
-                status.textContent = "Listening for your request";
               }
             }, 500);
           };
@@ -857,7 +856,7 @@
           socket.on("conversation_start",
             () => {
               const status = document.getElementById("status");
-              status.textContent = "Waiting for wake word";
+              status.textContent = "Listening for your request";
             });
           socket.on("conversation_end",
             () => {
@@ -916,12 +915,10 @@
              */
             workletNode.port.onmessage = (event) => {
               /*
-               * DO NOT send microphone
-               * audio while Jarvis is speaking.
-               *
-               * This prevents the TTS audio from
-               * being picked up and sent back into
-               * STT / wake-word detection.
+               * Do not send microphone audio while
+               * Turbo is speaking or processing.
+               * This avoids feeding output audio or
+               * stray room noise back into STT.
                */
               if (ttsPlaying || assistantBusy) {
                 return;
