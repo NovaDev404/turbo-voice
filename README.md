@@ -35,6 +35,12 @@ The selected voice is configured in `tts.py`:
 VOICE = "Teddy"
 ```
 
+## Wake-word sessions and activity
+
+Each wake-word activation starts a **new Turbo Max chat**. Follow-up requests made during that same voice session stay in its chat; once the session times out, the next wake word starts another chat.
+
+The web interface reports the current state, including wake-word waiting, speech capture, chat creation, thinking, tool activity, approvals and response playback. While Max is working, the red orb is accompanied by a looping F Major 9 pulse. Max tool progress is spoken over that pulse, which stops before the final answer is played.
+
 ## Technologies
 
 - **OpenWakeWord** — custom ONNX wake-word models.
