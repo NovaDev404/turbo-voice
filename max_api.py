@@ -61,12 +61,17 @@ class MaxAPI:
         except ValueError as error:
             raise MaxAPIError("Turbo Max returned an invalid JSON response.") from error
 
-    def connect(self):
+    def new_conversation(self):
+        """Create a distinct Turbo Max chat for one wake-word session."""
         result = self._request("POST", "/api/max/conversations", json={})
         self.conversation_id = (result.get("conversation") or {}).get("sessionId")
         if not self.conversation_id:
             raise MaxAPIError("Turbo Max did not return a conversation session ID.")
         return self.conversation_id
+
+    def connect(self):
+        # Kept as a compatibility alias for existing callers.
+        return self.new_conversation()
 
     def _approve(self, request, on_approval):
         approval_id = request.get("id")
@@ -80,7 +85,7 @@ class MaxAPI:
             json={"decision": "approve" if approved else "deny"},
         )
 
-    def send_message(self, message, on_approval=None):
+    def send_message(self, message, on_approval=None, on_status=None):
         if not self.conversation_id:
             self.connect()
 
@@ -106,7 +111,17 @@ class MaxAPI:
             last_event_id = max(last_event_id, int(job.get("nextEventId") or 0))
 
             for event in job.get("events", []):
-                if event.get("type") == "approval_required":
+                event_type = event.get("type")
+
+                if event_type == "progress":
+                    status = str(event.get("status") or "").strip()
+                    normalized = status.lower()
+                    is_generic_status = normalized.startswith(("starting turbo", "thinking"))
+                    is_completion_status = normalized.endswith(" complete.")
+                    if status and not is_generic_status and not is_completion_status and on_status:
+                        on_status(status)
+
+                elif event_type == "approval_required":
                     approval_id = event.get("id")
                     if approval_id and approval_id not in handled_approvals:
                         handled_approvals.add(approval_id)
