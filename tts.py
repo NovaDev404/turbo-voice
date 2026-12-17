@@ -13,6 +13,7 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 MODEL_ID = "hf://gradium/phonon-31m-en"
 LANGUAGE = "en"
 QUANT = "q8_0"
+VOICE = "Zoey"
 CPU_THREADS = max(1, min(4, os.cpu_count() or 4))
 
 pipeline = None
@@ -45,12 +46,12 @@ def _load_model():
             f"device={loaded_pipeline.device}, "
             f"quant={loaded_pipeline.quant}, "
             f"sample_rate={loaded_pipeline.sample_rate} Hz, "
-            f"threads={CPU_THREADS}"
+            f"threads={CPU_THREADS}, voice={VOICE}"
         )
 
         print("Warming up Phonon inference...")
         with _synthesis_lock:
-            warmup_audio = loaded_pipeline.synth("Turbo is ready.")
+            warmup_audio = loaded_pipeline.synth("Turbo is ready.", voice=VOICE)
         del warmup_audio
 
         pipeline = loaded_pipeline
@@ -116,7 +117,7 @@ def speak(text):
     output_path = OUTPUT_DIR / f"turbo_voice_{uuid.uuid4().hex}.wav"
 
     with _synthesis_lock:
-        pipeline.save(output_path, text)
+        pipeline.save(output_path, text, voice=VOICE)
 
     if not output_path.is_file() or output_path.stat().st_size <= 44:
         raise RuntimeError("Phonon did not produce audio for the supplied text.")
