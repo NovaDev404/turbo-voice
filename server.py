@@ -93,11 +93,13 @@ try:
                 pending_text = None
                 print("You:", user_text)
 
+                web_server.send_status("Thinking…")
                 web_server.send_thinking_start()
                 try:
                     try:
                         # Each wake-word session gets its own Max conversation.
                         if not conversation_created:
+                            web_server.send_status("Creating a new chat")
                             max_api.new_conversation()
                             conversation_created = True
 
