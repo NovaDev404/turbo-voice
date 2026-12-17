@@ -19,9 +19,9 @@ class MaxAPIError(RuntimeError):
 
 def is_confirmation(text):
     text = str(text or "").strip().lower()
-    if re.search(r"\b(no|nope|cancel|deny|don't|dont)\\b", text):
+    if re.search(r"\b(no|nope|cancel|deny|don't|dont)\b", text):
         return False
-    return bool(re.search(r"\b(yes|yeah|yep|sure|okay|ok|approve|confirm|go ahead)\\b", text))
+    return bool(re.search(r"\b(yes|yeah|yep|sure|okay|ok|approve|confirm|go ahead)\b", text))
 
 
 class MaxAPI:
