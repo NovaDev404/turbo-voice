@@ -15,7 +15,7 @@
       }
 
       #beginBtn {
-        background: #0066ff;
+        background: #e6002e;
         color: white;
         border: none;
         padding: 20px 60px;
@@ -33,8 +33,8 @@
       }
 
       #beginBtn:hover {
-        background: #0088ff;
-        box-shadow: 0 0 30px rgba(0, 102, 255, 0.5);
+        background: #ff334e;
+        box-shadow: 0 0 30px rgba(255, 30, 55, 0.5);
       }
 
       #beginBtn:disabled {
@@ -50,7 +50,7 @@
         left: 50%;
         transform: translateX(-50%);
         font-size: 18px;
-        color: #00aaff;
+        color: #ff4d5d;
         z-index: 10;
         text-align: center;
       }
@@ -85,9 +85,9 @@
         transition: transform 0.1s ease-out;
 
         box-shadow:
-          0 0 40px rgba(0, 150, 255, 0.4),
-          0 0 80px rgba(0, 100, 255, 0.3),
-          0 0 120px rgba(0, 50, 255, 0.2);
+          0 0 40px rgba(255, 45, 65, 0.45),
+          0 0 80px rgba(230, 0, 35, 0.35),
+          0 0 120px rgba(160, 0, 25, 0.25);
       }
 
 
@@ -138,33 +138,33 @@
         background:
           radial-gradient(
             ellipse 45% 65% at 20% 30%,
-            #00ffff 0%,
-            #00bfff 25%,
+            #ff7777 0%,
+            #ff3b4a 25%,
             transparent 65%
           ),
 
           radial-gradient(
             ellipse 60% 45% at 80% 25%,
-            #008cff 0%,
-            #0055ff 30%,
+            #ff243b 0%,
+            #c90024 30%,
             transparent 70%
           ),
 
           radial-gradient(
             ellipse 45% 60% at 70% 80%,
-            #00e5ff 0%,
-            #0077ff 35%,
+            #ff6b6b 0%,
+            #ff1744 35%,
             transparent 70%
           ),
 
           radial-gradient(
             ellipse 50% 50% at 25% 80%,
-            #004cff 0%,
-            #001f88 40%,
+            #b00020 0%,
+            #55000b 40%,
             transparent 70%
           ),
 
-          #00143a;
+          #300006;
 
         animation:
           fluid-primary 12s ease-in-out infinite alternate;
@@ -180,28 +180,28 @@
           radial-gradient(
             ellipse 50% 40% at 75% 20%,
             #ffffff 0%,
-            #00eaff 20%,
+            #ffaaaa 20%,
             transparent 65%
           ),
 
           radial-gradient(
             ellipse 55% 60% at 15% 65%,
-            #00aaff 0%,
-            #0066ff 35%,
+            #ff4d5d 0%,
+            #e6002e 35%,
             transparent 70%
           ),
 
           radial-gradient(
             ellipse 50% 45% at 85% 75%,
-            #00ffff 0%,
-            #008cff 35%,
+            #ff7777 0%,
+            #ff243b 35%,
             transparent 70%
           ),
 
           radial-gradient(
             ellipse 40% 55% at 45% 45%,
-            #0066ff 0%,
-            #002b99 40%,
+            #e6002e 0%,
+            #710015 40%,
             transparent 70%
           );
 
@@ -349,9 +349,9 @@
         pointer-events: none;
 
         box-shadow:
-          0 0 20px rgba(0, 240, 255, 0.4),
-          0 0 40px rgba(0, 180, 255, 0.3),
-          0 0 80px rgba(0, 90, 255, 0.2);
+          0 0 20px rgba(255, 40, 60, 0.45),
+          0 0 40px rgba(230, 0, 35, 0.35),
+          0 0 80px rgba(160, 0, 25, 0.25);
       }
 
 
@@ -396,6 +396,10 @@
       let ttsSource = null;
       let ttsAnalyser = null;
       let orbAnimationId = null;
+      let assistantBusy = false;
+      let thinkingPulseActive = false;
+      let thinkingPulseTimer = null;
+      const activeThinkingPulses = new Set();
       /*
        * AudioWorklet processor.
        *
@@ -550,6 +554,100 @@
       }
       /*
        * ------------------------------------------------
+       * Warm F Major 9 thinking pulse.
+       *
+       * It deliberately shares the TTS AudioContext so
+       * tool narration can play over the pulse.
+       * ------------------------------------------------
+       */
+      function playSiriThinkingPulse() {
+        if (!audioContext || !thinkingPulseActive) return;
+
+        if (audioContext.state === "suspended") {
+          audioContext.resume().catch(error => console.warn("Audio resume failed:", error));
+        }
+
+        const now = audioContext.currentTime;
+        const duration = 3.2;
+        const notes = [
+          { freq: 174.61, delay: 0.00, vol: 0.045 }, // F3
+          { freq: 261.63, delay: 0.14, vol: 0.035 }, // C4
+          { freq: 329.63, delay: 0.28, vol: 0.025 }, // E4
+          { freq: 392.00, delay: 0.42, vol: 0.020 }  // G4
+        ];
+
+        const filter = audioContext.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(650, now);
+
+        const masterGain = audioContext.createGain();
+        masterGain.gain.setValueAtTime(0.9, now);
+        filter.connect(masterGain);
+        masterGain.connect(audioContext.destination);
+
+        const pulse = { filter, masterGain, oscillators: [], ended: 0 };
+        activeThinkingPulses.add(pulse);
+
+        notes.forEach(({ freq, delay, vol }) => {
+          const osc = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + delay);
+          osc.frequency.linearRampToValueAtTime(freq + 1.5, now + delay + duration);
+
+          gain.gain.setValueAtTime(0.0001, now + delay);
+          gain.gain.exponentialRampToValueAtTime(vol, now + delay + duration * 0.45);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + duration);
+
+          osc.connect(gain);
+          gain.connect(filter);
+
+          osc.onended = () => {
+            pulse.ended += 1;
+            if (pulse.ended === pulse.oscillators.length) {
+              try { filter.disconnect(); } catch (_) {}
+              try { masterGain.disconnect(); } catch (_) {}
+              activeThinkingPulses.delete(pulse);
+            }
+          };
+
+          pulse.oscillators.push(osc);
+          osc.start(now + delay);
+          osc.stop(now + delay + duration + 0.05);
+        });
+      }
+
+      function startThinkingPulse() {
+        if (!audioContext || thinkingPulseActive) return;
+        thinkingPulseActive = true;
+        playSiriThinkingPulse();
+        thinkingPulseTimer = setInterval(playSiriThinkingPulse, 2900);
+      }
+
+      function stopThinkingPulse() {
+        thinkingPulseActive = false;
+        if (thinkingPulseTimer) {
+          clearInterval(thinkingPulseTimer);
+          thinkingPulseTimer = null;
+        }
+
+        const now = audioContext ? audioContext.currentTime : 0;
+        for (const pulse of activeThinkingPulses) {
+          try {
+            pulse.masterGain.gain.cancelScheduledValues(now);
+            pulse.masterGain.gain.setValueAtTime(Math.max(pulse.masterGain.gain.value, 0.0001), now);
+            pulse.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+          } catch (_) {}
+
+          for (const osc of pulse.oscillators) {
+            try { osc.stop(now + 0.2); } catch (_) {}
+          }
+        }
+      }
+
+      /*
+       * ------------------------------------------------
        * Play TTS audio received from the server.
        *
        * The server sends the generated WAV file as
@@ -562,7 +660,7 @@
         }
         ttsPlaying = true;
         const status = document.getElementById("status");
-        status.textContent = " Speaking... ";
+        if (!thinkingPulseActive) status.textContent = "Speaking…";
         try {
           /*
            * Make sure the AudioContext is running.
@@ -654,7 +752,7 @@
             setTimeout(() => {
               if (socket && socket.connected) {
                 socket.emit("tts_finished");
-                status.textContent = " Listening... ";
+                status.textContent = "Listening for your request";
               }
             }, 500);
           };
@@ -669,7 +767,6 @@
           if (socket && socket.connected) {
             setTimeout(() => {
               socket.emit("tts_finished");
-              status.textContent = " Listening... ";
             }, 500);
           }
         }
@@ -738,19 +835,34 @@
             (data) => {
               playTTS(data);
             });
+          socket.on("status_update", (data) => {
+            const message = typeof data === "string" ? data : data?.message;
+            if (message) status.textContent = message;
+          });
+          socket.on("thinking_start", () => {
+            assistantBusy = true;
+            startThinkingPulse();
+          });
+          socket.on("thinking_end", () => {
+            stopThinkingPulse();
+          });
+          socket.on("microphone_state", (data) => {
+            assistantBusy = !Boolean(data?.active);
+          });
           socket.on("wake_word_detected",
             () => {
               pulseOrbOnce();
+              status.textContent = "Wake word detected";
             });
           socket.on("conversation_start",
             () => {
               const status = document.getElementById("status");
-              status.textContent = " Listening... ";
+              status.textContent = "Waiting for wake word";
             });
           socket.on("conversation_end",
             () => {
               const status = document.getElementById("status");
-              status.textContent = " Listening... ";
+              status.textContent = "Waiting for wake word";
             });
           socket.on("connect", async () => {
             status.textContent = " Starting audio... ";
@@ -811,7 +923,7 @@
                * being picked up and sent back into
                * STT / wake-word detection.
                */
-              if (ttsPlaying) {
+              if (ttsPlaying || assistantBusy) {
                 return;
               }
               if (!socket || !socket.connected) {
@@ -851,7 +963,7 @@
              * is enabled.
              */
             track.enabled = true;
-            status.textContent = " Listening... ";
+            status.textContent = "Waiting for wake word";
             pulseOrbOnce();
           });
           socket.on("connect_error",
@@ -871,6 +983,8 @@
       }
 
       function stopRecording() {
+        stopThinkingPulse();
+        assistantBusy = false;
         /*
          * Stop TTS playback.
          */
