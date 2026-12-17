@@ -1,7 +1,13 @@
 from pathlib import Path
+import os
 import tempfile
 import uuid
 import threading
+
+# Avoid expensive MIOpen solver benchmarking during every new convolution shape.
+# FAST mode uses the find database when available and an immediate-mode fallback.
+# Set this before importing Kokoro/PyTorch so MIOpen sees it during initialisation.
+os.environ.setdefault("MIOPEN_FIND_MODE", "2")
 
 import numpy as np
 import soundfile as sf
@@ -62,8 +68,6 @@ def _load_model():
         loaded_pipeline.voices[VOICE_BLEND_NAME] = blended_voice
         pipeline = loaded_pipeline
 
-        # Run a short real inference now, so GPU kernels and model execution
-        # are initialised before the first wake-word interaction.
         print("Warming up Kokoro GPU inference...")
         with _synthesis_lock:
             for result in loaded_pipeline(
@@ -72,7 +76,6 @@ def _load_model():
                 speed=1.0,
             ):
                 if result.audio is not None:
-                    # Materialise the result and synchronise GPU work.
                     result.audio.detach().cpu()
 
         print(
