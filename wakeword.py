@@ -19,8 +19,8 @@ class WakeWord:
     def __init__(
         self,
         model_paths=None,
-        threshold=0.4,
-        reset_threshold=0.2
+        threshold=0.3,
+        reset_threshold=0.1
     ):
 
         if model_paths is None:

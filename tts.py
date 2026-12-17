@@ -13,7 +13,7 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 MODEL_ID = "hf://gradium/phonon-31m-en"
 LANGUAGE = "en"
 QUANT = "q8_0"
-VOICE = "Zoey"
+VOICE = "Teddy"
 CPU_THREADS = max(1, min(4, os.cpu_count() or 4))
 
 pipeline = None
