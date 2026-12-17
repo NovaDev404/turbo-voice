@@ -77,7 +77,12 @@ class MaxAPI:
         approval_id = request.get("id")
         if not approval_id:
             raise MaxAPIError("Turbo Max sent an approval request without an ID.")
-        description = request.get("action_description") or request.get("description") or "the requested action"
+        description = (
+            request.get("action_description")
+            or request.get("description")
+            or request.get("action")
+            or "the requested action"
+        )
         approved = bool(on_approval(description)) if on_approval else False
         return self._request(
             "POST",
