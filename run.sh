@@ -1,2 +1,2 @@
 echo "Running on HTTPS"
-.venv/bin/python server.py --https
+python3 server.py --https

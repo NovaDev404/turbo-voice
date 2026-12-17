@@ -545,8 +545,8 @@ def main() -> int:
     )
     parser.add_argument(
         "--server",
-        default="http://127.0.0.1:5009",
-        help="Turbo Voice server URL (default: http://127.0.0.1:5009)",
+        default="http://192.168.1.71:5009",
+        help="Turbo Voice server URL (default: http://192.168.1.71:5009)",
     )
     parser.add_argument("--input-device", type=int, help="PortAudio microphone device ID.")
     parser.add_argument("--output-device", type=int, help="PortAudio speaker device ID.")
