@@ -11,7 +11,17 @@ On average, J.A.R.V.I.S. responds in about 2-4 seconds on CPU after the user fin
 1. **Wake Word Detection** - Streams microphone audio over websocket to the server and continuously listens for either "Turbo" or "Hey Turbo" using two custom OpenWakeWord ONNX models
 2. **Speech-to-Text** - Transcribes your voice input using Faster Whisper with Whisper Distil, and Silero VAD
 3. **AI Processing** - Generates near-instant responses using Cerebras and a J.A.R.V.I.S. optimised system prompt
-4. **Text-to-Speech** - Generates natural speech locally with Phonon 31M, using its default English voice
+4. **Text-to-Speech** - Generates natural British English speech locally with Phonon 31M, using the Teddy voice
+
+## Voice
+
+Turbo Voice uses **Teddy**, a male UK English voice from Gradium's Phonon voice catalogue. Speech is generated locally with Phonon 31M through the Rust-based `ptts` runtime.
+
+The selected voice is configured in `tts.py`:
+
+```python
+VOICE = "Teddy"
+```
 
 ## Technologies
 
@@ -20,7 +30,7 @@ On average, J.A.R.V.I.S. responds in about 2-4 seconds on CPU after the user fin
 - **Faster Whisper** - Speech recognition using `distil-small.en`
 - **Silero VAD** - Voice activity detection
 - **Cerebras** - AI inference using `qwen3.8-27b`
-- **Phonon 31M** - Local English text-to-speech using the Rust-based `ptts` runtime
+- **Phonon 31M** - Local British English text-to-speech using the Teddy voice and Rust-based `ptts` runtime
 
 ## Installation
 
