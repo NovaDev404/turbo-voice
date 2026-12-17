@@ -1,17 +1,29 @@
-# J.A.R.V.I.S.
+# Turbo Voice
 
-The server for a voice-controlled AI assistant that listens, processes, and responds like Tony Stark's AI assistant, J.A.R.V.I.S., from the MCU.
+Turbo Voice is the local voice client for Turbo Max. It handles microphone capture, wake-word detection, speech recognition and speech playback. Assistant intelligence and actions are handled by the private Turbo Max API.
 
-## Speed
+## Architecture
 
-On average, J.A.R.V.I.S. responds in about 2-4 seconds on CPU after the user finishes talking.
+1. **Wake word detection** — OpenWakeWord listens for "Turbo" or "Hey Turbo".
+2. **Speech-to-text** — Faster Whisper with Silero VAD transcribes speech locally.
+3. **Assistant processing** — transcripts are sent to Turbo Max. Max owns conversation history, models, memory, tools, Howard security checks and approvals.
+4. **Approval handling** — Max approval requests are presented through the voice interface and decisions are sent back to Max.
+5. **Text-to-speech** — Phonon 31M generates speech locally using Teddy.
 
-## How It Works
+Turbo Voice has no independent AI provider, system prompt, memory store, tool registry or tool execution layer.
 
-1. **Wake Word Detection** - Streams microphone audio over websocket to the server and continuously listens for either "Turbo" or "Hey Turbo" using two custom OpenWakeWord ONNX models
-2. **Speech-to-Text** - Transcribes your voice input using Faster Whisper with Whisper Distil, and Silero VAD
-3. **AI Processing** - Generates near-instant responses using Cerebras and a J.A.R.V.I.S. optimised system prompt
-4. **Text-to-Speech** - Generates natural British English speech locally with Phonon 31M, using the Teddy voice
+## Turbo Max connection
+
+Configure these variables in the local Turbo Voice `.env` file:
+
+```env
+TURBO_MAX_API_URL=http://127.0.0.1:3102
+TURBO_MAX_API_TOKEN=your_TURBO_MAX_API_TOKEN
+```
+
+The default URL is the private Max API listener on port **3102**. The token must match `TURBO_MAX_API_TOKEN` in Turbo Ecosystem. Keep it in the local `.env` file and never commit it or expose it to the browser.
+
+Turbo Voice does not use the Assist HTTP API on port 3101.
 
 ## Voice
 
@@ -25,25 +37,26 @@ VOICE = "Teddy"
 
 ## Technologies
 
-- **OpenWakeWord** - Runs both custom wake word models in parallel: `models/turbo.onnx` and `models/hey_turbo.onnx`
-- **ONNX Runtime** - Runs the custom ONNX wake word models
-- **Faster Whisper** - Speech recognition using `distil-small.en`
-- **Silero VAD** - Voice activity detection
-- **Cerebras** - AI inference using `qwen3.8-27b`
-- **Phonon 31M** - Local British English text-to-speech using the Teddy voice and Rust-based `ptts` runtime
+- **OpenWakeWord** — custom ONNX wake-word models.
+- **ONNX Runtime** — wake-word inference.
+- **Faster Whisper** — local speech recognition using `distil-small.en`.
+- **Silero VAD** — voice activity detection.
+- **Turbo Max API** — assistant responses, persistent conversations, memory, tools and approvals.
+- **Phonon 31M** — local British English text-to-speech using Teddy.
 
 ## Installation
 
-Install the project's regular dependencies:
+Install dependencies:
 
 ```bash
 uv pip install --python .venv/bin/python -r requirements.txt
-```
-
-Install OpenWakeWord 0.6.0 separately without its TFLite dependency:
-
-```bash
 uv pip install --python .venv/bin/python --no-deps --upgrade "openwakeword==0.6.0"
 ```
 
-Turbo Voice uses OpenWakeWord's ONNX inference backend. This avoids `tflite-runtime`, which does not publish a CPython 3.12 Linux wheel. The ONNX feature-extraction and Silero VAD models are downloaded automatically on first startup into `models/openwakeword/`.
+Create a local `.env` containing the Turbo Max API URL and token, then start:
+
+```bash
+.venv/bin/python server.py
+```
+
+OpenWakeWord's ONNX feature-extraction and Silero VAD models are downloaded automatically on first startup into `models/openwakeword/`.
