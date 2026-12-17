@@ -63,6 +63,8 @@ class MaxAPI:
 
     def new_conversation(self):
         """Create a distinct Turbo Max chat for one wake-word session."""
+        # Never fall back to the previous wake-word session if creation fails.
+        self.conversation_id = None
         result = self._request("POST", "/api/max/conversations", json={})
         self.conversation_id = (result.get("conversation") or {}).get("sessionId")
         if not self.conversation_id:
