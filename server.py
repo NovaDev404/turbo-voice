@@ -6,18 +6,18 @@ import tts
 import web_server
 import argparse
 
-parser = argparse.ArgumentParser(description="J.A.R.V.I.S. Voice Assistant")
+parser = argparse.ArgumentParser(description="Turbo Voice Assistant")
 parser.add_argument("--https", action="store_true", help="Enable HTTPS with SSL certificates from certs/")
 args = parser.parse_args()
 
-# Start loading Kokoro immediately. This runs in the background while the
-# web server starts, then we wait for the model and GPU warm-up to finish
+# Start loading Phonon immediately. This runs in the background while the
+# web server starts, then we wait for the model and inference warm-up to finish
 # before enabling wake-word listening.
 tts.start()
 web_server.start_in_thread(host="0.0.0.0", port=5009, use_https=args.https)
-print("[STARTUP] Waiting for Kokoro TTS and GPU warm-up...")
+print("[STARTUP] Waiting for Phonon TTS and warm-up...")
 tts.wait_until_ready()
-print("[STARTUP] Kokoro TTS is ready.")
+print("[STARTUP] Phonon TTS is ready.")
 
 ww = wakeword.WakeWord()
 
