@@ -27,7 +27,7 @@ _synthesis_lock = threading.Lock()
 
 
 def _load_model():
-    """Load Kokoro-82M and prepare Turbo's weighted female voice blend."""
+    """Load Kokoro, prepare the weighted voice, and warm up its inference path."""
     global pipeline, loading_error
 
     try:
@@ -54,18 +54,30 @@ def _load_model():
 
             weighted_packs.append((voice_pack, weight))
 
-        # Blend the voice embeddings using the requested proportions.
         blended_voice = sum(
             voice_pack * weight
             for voice_pack, weight in weighted_packs
         ).contiguous()
 
-        # KPipeline accepts a cached voice-pack tensor under a voice name.
         loaded_pipeline.voices[VOICE_BLEND_NAME] = blended_voice
         pipeline = loaded_pipeline
+
+        # Run a short real inference now, so GPU kernels and model execution
+        # are initialised before the first wake-word interaction.
+        print("Warming up Kokoro GPU inference...")
+        with _synthesis_lock:
+            for result in loaded_pipeline(
+                "Turbo is ready.",
+                voice=VOICE_BLEND_NAME,
+                speed=1.0,
+            ):
+                if result.audio is not None:
+                    # Materialise the result and synchronise GPU work.
+                    result.audio.detach().cpu()
+
         print(
-            "Kokoro-82M loaded. Voice blend ready: "
-            "70% af_heart / 30% af_bella."
+            "Kokoro-82M ready. Voice blend: "
+            "70% af_heart / 30% af_bella. GPU warm-up complete."
         )
 
     except Exception as error:
@@ -74,7 +86,7 @@ def _load_model():
 
 
 def start():
-    """Warm up Kokoro in the background before the next response."""
+    """Begin loading Kokoro in the background; safe to call more than once."""
     global loading_thread, loading_error
 
     with _state_lock:
@@ -93,22 +105,8 @@ def start():
         loading_thread.start()
 
 
-def stop():
-    """
-    Kokoro does not use a separate subprocess.
-
-    Keep the model in memory between conversations so the next response
-    does not have to download or initialise it again.
-    """
-    return None
-
-
-def speak(text):
-    """Generate a 24 kHz WAV file using the weighted Kokoro voice."""
-    text = str(text or "").strip()
-    if not text:
-        return None
-
+def wait_until_ready():
+    """Block until Kokoro is loaded and its inference path has been warmed up."""
     start()
 
     with _state_lock:
@@ -118,14 +116,29 @@ def speak(text):
         thread.join()
 
     if loading_error is not None:
-        raise RuntimeError(f"Kokoro TTS model loading failed: {loading_error}") from loading_error
+        raise RuntimeError(
+            f"Kokoro TTS model initialisation failed: {loading_error}"
+        ) from loading_error
 
     if pipeline is None:
         raise RuntimeError("Kokoro TTS model is not available.")
 
+
+def stop():
+    """Keep the loaded model resident between conversations."""
+    return None
+
+
+def speak(text):
+    """Generate a 24 kHz WAV file using the already-loaded voice pipeline."""
+    text = str(text or "").strip()
+    if not text:
+        return None
+
+    wait_until_ready()
+
     output_path = OUTPUT_DIR / f"turbo_voice_{uuid.uuid4().hex}.wav"
 
-    # Protect the shared pipeline from overlapping synthesis calls.
     with _synthesis_lock:
         audio_chunks = []
 
