@@ -54,6 +54,38 @@ def _client_sid():
         return _last_audio_client_sid
 
 
+def send_status(message, sid=None):
+    sid = sid or _client_sid()
+    if not sid:
+        return False
+    socketio.emit("status_update", {"message": str(message or "")}, to=sid)
+    return True
+
+
+def send_thinking_start(sid=None):
+    sid = sid or _client_sid()
+    if not sid:
+        return False
+    socketio.emit("thinking_start", to=sid)
+    return True
+
+
+def send_thinking_end(sid=None):
+    sid = sid or _client_sid()
+    if not sid:
+        return False
+    socketio.emit("thinking_end", to=sid)
+    return True
+
+
+def send_microphone_state(active, sid=None):
+    sid = sid or _client_sid()
+    if not sid:
+        return False
+    socketio.emit("microphone_state", {"active": bool(active)}, to=sid)
+    return True
+
+
 def send_wake_word_detected(sid=None):
     sid = sid or _client_sid()
     if not sid:
