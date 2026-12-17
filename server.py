@@ -6,7 +6,7 @@ import tts
 import web_server
 import argparse
 
-parser = argparse.ArgumentParser(description="Turbo Voice Assistant")
+parser = argparse.ArgumentParser(description="J.A.R.V.I.S. Voice Assistant")
 parser.add_argument("--https", action="store_true", help="Enable HTTPS with SSL certificates from certs/")
 args = parser.parse_args()
 
